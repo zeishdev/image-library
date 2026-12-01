@@ -5,6 +5,7 @@
 set -uo pipefail
 
 DATA_ROOT=/var/lib/docker
+SCRATCH_MOUNT=/mnt/volumes/docker-scratch
 LOG=/var/log/dockerd.log
 READY_TIMEOUT="${ZEISH_DOCKER_READY_TIMEOUT:-30}"
 
@@ -18,11 +19,30 @@ setup_cgroups() {
 }
 
 # The guest root is overlayfs on tmpfs, and overlay2 cannot stack its upper
-# dirs on overlayfs. A disk mounted at /var/lib/docker (a volume) is used as
-# is; otherwise a tmpfs is mounted there, which keeps image layers in guest
-# RAM and in memory snapshots.
+# dirs on overlayfs. In scratch mode initd mounts the disk under /mnt. A cold
+# boot may start this entrypoint before the worker finishes attaching it.
 setup_data_root() {
-  mkdir -p "$DATA_ROOT"
+  mkdir -p "$DATA_ROOT" || return 1
+  if [[ "${ZEISH_DOCKER_SCRATCH:-0}" == 1 ]]; then
+    local i
+    for ((i = 0; i < 60; i++)); do
+      if [[ "$(findmnt -n -o FSTYPE --mountpoint "$SCRATCH_MOUNT")" == ext4 ]]; then
+        if mountpoint -q "$DATA_ROOT"; then
+          if [[ ! "$SCRATCH_MOUNT" -ef "$DATA_ROOT" ]]; then
+            log "$DATA_ROOT is already mounted from a different source"
+            return 1
+          fi
+        else
+          mount --bind "$SCRATCH_MOUNT" "$DATA_ROOT" || return 1
+        fi
+        log "using ext4 scratch disk at $DATA_ROOT"
+        return 0
+      fi
+      sleep 1
+    done
+    log "ext4 scratch disk did not mount at $SCRATCH_MOUNT within 60s"
+    return 1
+  fi
   if mountpoint -q "$DATA_ROOT"; then
     log "using mounted $DATA_ROOT ($(findmnt -no FSTYPE,SOURCE "$DATA_ROOT"))"
     return 0

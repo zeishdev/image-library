@@ -29,6 +29,7 @@ capped `json-file` logs. iptables uses the legacy backend.
 | `ZEISH_DOCKER_DISABLE=1` | Do not start `dockerd`. |
 | `ZEISH_DOCKER_TMPFS_SIZE` | Size of the tmpfs fallback, e.g. `8g` (default: half of guest RAM). |
 | `ZEISH_DOCKER_READY_TIMEOUT` | Seconds to wait for `dockerd` (default 30). |
+| `ZEISH_DOCKER_SCRATCH=1` | Require an ext4 volume at `/mnt/volumes/docker-scratch` and bind it to `/var/lib/docker`. Wait up to 60 seconds for initd to mount it. |
 
 ## Storage
 
@@ -37,6 +38,13 @@ its upper layer. If a disk is already mounted at `/var/lib/docker` (a volume
 attached there), it is used as is. Otherwise a tmpfs is mounted there, so
 image layers and container writes use guest RAM and are part of memory
 snapshots. Size the sandbox's memory for the images it will pull.
+
+For disk-backed Docker in an ordinary sandbox, attach a dedicated ext4
+volume at `/mnt/volumes/docker-scratch` and set `ZEISH_DOCKER_SCRATCH=1` in
+the workload environment. If the mount is missing, Docker stays stopped
+and the workload still starts. Keep the volume attached for the lifetime
+of the daemon. Compute currently rejects these machines as sources for
+base publication.
 
 ## Kernel requirements
 
@@ -50,6 +58,7 @@ uses the `raw` table; on a kernel without it the entrypoint sets
 
 ```sh
 make -C images/docker smoke     # privileged container on a dev machine
+./smoke.sh IMAGE --scratch      # same smoke plus a delayed ext4 loop mount
 ./smoke.sh --in-guest           # inside a sandbox (copy this directory in)
 ```
 
