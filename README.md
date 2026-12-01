@@ -8,7 +8,7 @@ Docker images for the spinupdev platform. Images are published to
 | Image | Base | Description |
 |-------|------|-------------|
 | [`base`](images/base) | ubuntu:26.04 | Shared dev toolchain: Docker, version-switchable Go/Node/Python (`g`/`nvm`/`pyenv`), ripgrep/fzf/fd/gh/jq, filebrowser, AI agent CLIs, **Chrome** (amd64) / Playwright Chromium (arm64), `zeish-chrome-cdp` helper. Not run standalone in practice — `desktop-x11` and `workstation` both build `FROM` it |
-| [`docker`](images/docker) | ubuntu:26.04 | Docker CE + Compose v2 with `dockerd` started by the entrypoint inside the microVM; for compose-based tasks (Terminal-Bench / Harbor) |
+| [`docker`](images/docker) | ubuntu:26.04 | Docker CE, Buildx and the Compose plugin with `dockerd` started inside the microVM |
 | [`desktop-x11`](images/desktop-x11) | `base` | X11 desktop: Xvfb/xfwm4/picom/x11vnc over noVNC (`:6080`); `sandboxd` drives input/screenshot in-process over XTEST (no `desktop-agentd`, no Wayland). `zeish-chrome` visible-window/CDP launcher |
 | [`ubuntu`](images/ubuntu) | ubuntu:26.04 | Base Ubuntu with SSH, user setup, and init |
 | [`workstation`](images/workstation) | `base` | Headless dev workstation — `base` plus sshd |

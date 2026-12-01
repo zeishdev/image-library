@@ -13,9 +13,10 @@ log() { echo "zeish-docker-init: $*" >&2; }
 
 setup_cgroups() {
   if ! mountpoint -q /sys/fs/cgroup; then
-    mkdir -p /sys/fs/cgroup
+    mkdir -p /sys/fs/cgroup || return 1
     mount -t cgroup2 -o nosuid,nodev,noexec cgroup2 /sys/fs/cgroup || return 1
   fi
+  [[ "$(findmnt -n -o FSTYPE --mountpoint /sys/fs/cgroup)" == cgroup2 ]]
 }
 
 # The guest root is overlayfs on tmpfs, and overlay2 cannot stack its upper
@@ -70,6 +71,10 @@ check_netfilter() {
 }
 
 start_dockerd() {
+  if [[ ! "$READY_TIMEOUT" =~ ^[1-9][0-9]{0,2}$ ]]; then
+    log "invalid ZEISH_DOCKER_READY_TIMEOUT; using 30 seconds"
+    READY_TIMEOUT=30
+  fi
   # Restart dockerd if it exits; containerd is started and managed by dockerd.
   (
     while true; do
@@ -78,10 +83,13 @@ start_dockerd() {
       sleep 1
     done
   ) &
-  local i
-  for ((i = 0; i < READY_TIMEOUT * 10; i++)); do
-    if docker info >/dev/null 2>&1; then
-      log "dockerd ready ($(docker version -f '{{.Server.Version}}'), storage $(docker info -f '{{.Driver}}'))"
+  # The workload can use a remote Docker context. Readiness must check the
+  # daemon we started while leaving that context intact for the command.
+  local deadline=$((SECONDS + READY_TIMEOUT)) driver
+  while ((SECONDS < deadline)); do
+    if driver=$(env -u DOCKER_CONTEXT -u DOCKER_TLS -u DOCKER_TLS_VERIFY -u DOCKER_CERT_PATH \
+        timeout -k 1 1 docker --host unix:///var/run/docker.sock info -f '{{.Driver}}' 2>/dev/null); then
+      log "dockerd ready (storage $driver)"
       return 0
     fi
     sleep 0.1
@@ -96,7 +104,7 @@ main() {
   elif [[ "${ZEISH_DOCKER_DISABLE:-}" == 1 ]]; then
     log "ZEISH_DOCKER_DISABLE=1; not starting dockerd"
   elif ! setup_cgroups; then
-    log "cannot mount cgroup2 at /sys/fs/cgroup; not starting dockerd"
+    log "cgroup2 is unavailable at /sys/fs/cgroup; not starting dockerd"
   elif ! setup_data_root; then
     log "cannot prepare $DATA_ROOT; not starting dockerd"
   elif ! check_netfilter; then

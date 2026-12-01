@@ -6,19 +6,22 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 
-checks() {
-  docker info -f 'driver={{.Driver}} cgroup={{.CgroupVersion}} root={{.DockerRootDir}}'
+checks() (
+  info=$(docker info -f 'driver={{.Driver}} cgroup={{.CgroupVersion}} root={{.DockerRootDir}}')
+  echo "$info"
+  [[ "$info" == 'driver=overlay2 cgroup=2 root=/var/lib/docker' ]]
   if [[ "${ZEISH_DOCKER_SCRATCH:-0}" == 1 ]]; then
     [[ "$(findmnt -n -o FSTYPE --mountpoint /var/lib/docker)" == ext4 ]]
     [[ /mnt/volumes/docker-scratch -ef /var/lib/docker ]]
     echo "ok: Docker data root is on the ext4 scratch volume"
   fi
-  docker run --rm hello-world | grep -q 'Hello from Docker!'
+  docker run --rm hello-world | grep 'Hello from Docker!' >/dev/null
   echo "ok: hello-world"
-  docker compose -f "$1" -p zeish-smoke up --abort-on-container-exit --exit-code-from client
-  docker compose -f "$1" -p zeish-smoke down -v
+  compose=(docker compose -f "$1" -p "zeish-smoke-$$")
+  trap '"${compose[@]}" down -v' EXIT
+  "${compose[@]}" up --abort-on-container-exit --exit-code-from client
   echo "ok: compose two services + network"
-}
+)
 
 if [[ "${1:-}" == "--in-guest" ]]; then
   checks "$here/testdata/compose.yaml"

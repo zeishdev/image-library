@@ -1,8 +1,7 @@
 # docker
 
-Ubuntu 26.04 with Docker CE, Buildx and Compose v2, for sandboxes that run
-containers themselves (for example Terminal-Bench / Harbor tasks with a
-`docker-compose.yaml`).
+Ubuntu 26.04 with Docker CE, Buildx and the Docker Compose plugin, for
+sandboxes that run containers themselves.
 
 The entrypoint, `zeish-docker-init`, starts `dockerd` and then runs the
 image command (default `sleep infinity`). Zeish's initd is PID 1 and runs no
@@ -28,7 +27,7 @@ capped `json-file` logs. iptables uses the legacy backend.
 | --- | --- |
 | `ZEISH_DOCKER_DISABLE=1` | Do not start `dockerd`. |
 | `ZEISH_DOCKER_TMPFS_SIZE` | Size of the tmpfs fallback, e.g. `8g` (default: half of guest RAM). |
-| `ZEISH_DOCKER_READY_TIMEOUT` | Seconds to wait for `dockerd` (default 30). |
+| `ZEISH_DOCKER_READY_TIMEOUT` | Seconds to wait for the local daemon, from 1 to 999 (default 30). |
 | `ZEISH_DOCKER_SCRATCH=1` | Require an ext4 volume at `/mnt/volumes/docker-scratch` and bind it to `/var/lib/docker`. Wait up to 60 seconds for initd to mount it. |
 
 ## Storage
@@ -51,8 +50,8 @@ base publication.
 Bridge networking needs `BRIDGE`, `BRIDGE_NETFILTER`, `VETH`, conntrack, NAT,
 and the iptables `filter`/`nat` tables in the guest kernel. Docker 28+ also
 uses the `raw` table; on a kernel without it the entrypoint sets
-`DOCKER_INSECURE_NO_IPTABLES_RAW=1`. The guest kernel options are kept in
-`container-guest.fragment` in the kernel repository.
+`DOCKER_INSECURE_NO_IPTABLES_RAW=1`. The kernel build enables and checks
+these guest options in `build.sh`.
 
 ## Test
 
