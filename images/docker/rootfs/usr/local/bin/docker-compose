@@ -1,0 +1,3 @@
+#!/bin/sh
+# Compose v1 spelling for tasks and scripts that still call docker-compose.
+exec docker compose "$@"

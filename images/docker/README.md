@@ -1,0 +1,57 @@
+# docker
+
+Ubuntu 26.04 with Docker CE, Buildx and Compose v2, for sandboxes that run
+containers themselves (for example Terminal-Bench / Harbor tasks with a
+`docker-compose.yaml`).
+
+The entrypoint, `zeish-docker-init`, starts `dockerd` and then runs the
+image command (default `sleep infinity`). Zeish's initd is PID 1 and runs no
+init system, so the script:
+
+1. mounts cgroup2 at `/sys/fs/cgroup` if it is not mounted;
+2. prepares `/var/lib/docker` (see Storage);
+3. checks that the guest kernel has iptables `nat`/`filter` tables;
+4. starts `dockerd` under a restart loop and waits for it to answer;
+5. execs the command.
+
+If any step fails, it logs why to stderr (the machine log) and still runs the
+command, so the sandbox stays reachable. `dockerd`'s own log is
+`/var/log/dockerd.log`.
+
+## Configuration
+
+`/etc/docker/daemon.json`: `overlay2` storage (the containerd image store is
+off, so all image data is under `/var/lib/docker`), `"ip6tables": false`, and
+capped `json-file` logs. iptables uses the legacy backend.
+
+| Variable | Effect |
+| --- | --- |
+| `ZEISH_DOCKER_DISABLE=1` | Do not start `dockerd`. |
+| `ZEISH_DOCKER_TMPFS_SIZE` | Size of the tmpfs fallback, e.g. `8g` (default: half of guest RAM). |
+| `ZEISH_DOCKER_READY_TIMEOUT` | Seconds to wait for `dockerd` (default 30). |
+
+## Storage
+
+The guest root is overlayfs on tmpfs, and overlay2 cannot use overlayfs as
+its upper layer. If a disk is already mounted at `/var/lib/docker` (a volume
+attached there), it is used as is. Otherwise a tmpfs is mounted there, so
+image layers and container writes use guest RAM and are part of memory
+snapshots. Size the sandbox's memory for the images it will pull.
+
+## Kernel requirements
+
+Bridge networking needs `BRIDGE`, `BRIDGE_NETFILTER`, `VETH`, conntrack, NAT,
+and the iptables `filter`/`nat` tables in the guest kernel. Docker 28+ also
+uses the `raw` table; on a kernel without it the entrypoint sets
+`DOCKER_INSECURE_NO_IPTABLES_RAW=1`. The guest kernel options are kept in
+`container-guest.fragment` in the kernel repository.
+
+## Test
+
+```sh
+make -C images/docker smoke     # privileged container on a dev machine
+./smoke.sh --in-guest           # inside a sandbox (copy this directory in)
+```
+
+The smoke test checks `docker run hello-world` and a two-service compose
+stack on a user-defined network.

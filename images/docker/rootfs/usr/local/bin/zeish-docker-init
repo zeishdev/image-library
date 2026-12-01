@@ -1,0 +1,95 @@
+#!/bin/bash
+# Entrypoint for the docker template: start dockerd inside the Zeish microVM,
+# then exec the workload command. initd is PID 1 and starts no init system,
+# so this script does what systemd's docker.service would.
+set -uo pipefail
+
+DATA_ROOT=/var/lib/docker
+LOG=/var/log/dockerd.log
+READY_TIMEOUT="${ZEISH_DOCKER_READY_TIMEOUT:-30}"
+
+log() { echo "zeish-docker-init: $*" >&2; }
+
+setup_cgroups() {
+  if ! mountpoint -q /sys/fs/cgroup; then
+    mkdir -p /sys/fs/cgroup
+    mount -t cgroup2 -o nosuid,nodev,noexec cgroup2 /sys/fs/cgroup || return 1
+  fi
+}
+
+# The guest root is overlayfs on tmpfs, and overlay2 cannot stack its upper
+# dirs on overlayfs. A disk mounted at /var/lib/docker (a volume) is used as
+# is; otherwise a tmpfs is mounted there, which keeps image layers in guest
+# RAM and in memory snapshots.
+setup_data_root() {
+  mkdir -p "$DATA_ROOT"
+  if mountpoint -q "$DATA_ROOT"; then
+    log "using mounted $DATA_ROOT ($(findmnt -no FSTYPE,SOURCE "$DATA_ROOT"))"
+    return 0
+  fi
+  local opts="mode=0711"
+  if [[ -n "${ZEISH_DOCKER_TMPFS_SIZE:-}" ]]; then
+    opts+=",size=${ZEISH_DOCKER_TMPFS_SIZE}"
+  fi
+  mount -t tmpfs -o "$opts" tmpfs "$DATA_ROOT" || return 1
+  log "no disk at $DATA_ROOT; using tmpfs (image layers count against guest RAM)"
+}
+
+# Docker 28+ adds raw-table rules that drop direct-routed traffic to
+# unpublished container ports. Older guest kernels lack the raw table, so
+# fall back to Docker's documented opt-out there; the VM is single-tenant.
+check_netfilter() {
+  if ! iptables -t nat -S >/dev/null 2>&1 || ! iptables -t filter -S >/dev/null 2>&1; then
+    log "guest kernel has no iptables nat/filter tables; bridge networks cannot work"
+    return 1
+  fi
+  if ! iptables -t raw -S >/dev/null 2>&1; then
+    log "guest kernel has no iptables raw table; setting DOCKER_INSECURE_NO_IPTABLES_RAW=1"
+    export DOCKER_INSECURE_NO_IPTABLES_RAW=1
+  fi
+}
+
+start_dockerd() {
+  # Restart dockerd if it exits; containerd is started and managed by dockerd.
+  (
+    while true; do
+      dockerd >>"$LOG" 2>&1
+      log "dockerd exited with $?; restarting in 1s"
+      sleep 1
+    done
+  ) &
+  local i
+  for ((i = 0; i < READY_TIMEOUT * 10; i++)); do
+    if docker info >/dev/null 2>&1; then
+      log "dockerd ready ($(docker version -f '{{.Server.Version}}'), storage $(docker info -f '{{.Driver}}'))"
+      return 0
+    fi
+    sleep 0.1
+  done
+  log "dockerd not ready after ${READY_TIMEOUT}s; see $LOG"
+  return 1
+}
+
+main() {
+  if [[ "$(id -u)" != 0 ]]; then
+    log "must run as root to start dockerd; skipping"
+  elif [[ "${ZEISH_DOCKER_DISABLE:-}" == 1 ]]; then
+    log "ZEISH_DOCKER_DISABLE=1; not starting dockerd"
+  elif ! setup_cgroups; then
+    log "cannot mount cgroup2 at /sys/fs/cgroup; not starting dockerd"
+  elif ! setup_data_root; then
+    log "cannot prepare $DATA_ROOT; not starting dockerd"
+  elif ! check_netfilter; then
+    log "not starting dockerd"
+  else
+    start_dockerd || true
+  fi
+  # The workload still starts when dockerd does not, so the sandbox is
+  # reachable and the reason is in the machine log and $LOG.
+  if [[ $# -eq 0 ]]; then
+    set -- sleep infinity
+  fi
+  exec "$@"
+}
+
+main "$@"
