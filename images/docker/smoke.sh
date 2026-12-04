@@ -15,6 +15,23 @@ checks() (
     [[ /mnt/volumes/docker-scratch -ef /var/lib/docker ]]
     echo "ok: Docker data root is on the ext4 scratch volume"
   fi
+  [[ "$(findmnt -n -o FSTYPE --mountpoint /var/lib/docker)" == ext4 ]]
+  docker run --rm --network none curlimages/curl:8.11.1 --version >/dev/null
+  echo "ok: image layers unpack on the Docker data root"
+  if [[ -n "${ZEISH_EGRESS_PROXY:-}" ]]; then
+    docker network inspect bridge -f '{{.EnableIPv6}}' | grep -qx true
+    docker run --rm busybox:1.37 nslookup -type=a example.com
+    docker run --rm curlimages/curl:8.11.1 -fsS --max-time 15 https://example.com >/dev/null
+    net="zeish-egress-smoke-$$"
+    docker network create "$net" >/dev/null
+    trap 'docker network rm "$net" >/dev/null' EXIT
+    docker network inspect "$net" -f '{{.EnableIPv6}}' | grep -qx true
+    docker run --rm --network "$net" busybox:1.37 nslookup -type=a example.com
+    docker run --rm --network "$net" curlimages/curl:8.11.1 -fsS --max-time 15 https://example.com >/dev/null
+    docker network rm "$net" >/dev/null
+    trap - EXIT
+    echo "ok: default and user-defined bridge DNS and HTTPS"
+  fi
   docker run --rm hello-world | grep 'Hello from Docker!' >/dev/null
   echo "ok: hello-world"
   compose=(docker compose -f "$1" -p "zeish-smoke-$$")

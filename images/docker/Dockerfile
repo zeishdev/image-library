@@ -4,7 +4,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 
 # ── Docker CE from Docker's apt repository ────────────────────────────────────
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates curl gnupg iproute2 iptables procps util-linux git \
+        ca-certificates curl gnupg iproute2 iptables procps util-linux e2fsprogs jq git \
     && install -m 0755 -d /etc/apt/keyrings \
     && curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc \
     && chmod a+r /etc/apt/keyrings/docker.asc \

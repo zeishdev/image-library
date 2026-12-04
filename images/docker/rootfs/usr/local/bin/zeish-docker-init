@@ -48,12 +48,30 @@ setup_data_root() {
     log "using mounted $DATA_ROOT ($(findmnt -no FSTYPE,SOURCE "$DATA_ROOT"))"
     return 0
   fi
-  local opts="mode=0711"
+  # Linux 6.1 tmpfs does not support the user xattrs overlay2 uses when
+  # unpacking some image layers. Keep the backing file in RAM, with ext4
+  # providing the filesystem Docker sees.
+  local backing=/run/zeish-docker-store
+  local image="$backing/docker.ext4"
+  local opts="mode=0700"
   if [[ -n "${ZEISH_DOCKER_TMPFS_SIZE:-}" ]]; then
     opts+=",size=${ZEISH_DOCKER_TMPFS_SIZE}"
   fi
-  mount -t tmpfs -o "$opts" tmpfs "$DATA_ROOT" || return 1
-  log "no disk at $DATA_ROOT; using tmpfs (image layers count against guest RAM)"
+  mkdir -p "$backing" || return 1
+  if ! mountpoint -q "$backing"; then
+    mount -t tmpfs -o "$opts" tmpfs "$backing" || return 1
+  fi
+  if [[ ! -f "$image" ]]; then
+    local bytes
+    bytes=$(df --output=size -B1 "$backing" | tail -1) || return 1
+    if ! truncate -s "$bytes" "$image" ||
+      ! mkfs.ext4 -q -F -m 0 -O ^has_journal "$image"; then
+      rm -f "$image"
+      return 1
+    fi
+  fi
+  mount -t ext4 -o loop,nosuid,nodev "$image" "$DATA_ROOT" || return 1
+  log "using RAM-backed ext4 at $DATA_ROOT (image layers count against guest RAM)"
 }
 
 # Docker 28+ adds raw-table rules that drop direct-routed traffic to
@@ -70,6 +88,37 @@ check_netfilter() {
   fi
 }
 
+# Zeish DNS and HTTP egress listen on guest-reachable IPv6 addresses.
+# Enable NAT on both the default bridge and newly created Compose bridges.
+# The worker still enforces policy after NAT, against the sandbox address.
+configure_bridge_egress() {
+  daemon_flags=(--ip6tables=false)
+  [[ -n "${ZEISH_EGRESS_PROXY:-}" ]] || return 0
+  if ! ip6tables -t nat -S >/dev/null 2>&1 ||
+    ! ip6tables -t filter -S >/dev/null 2>&1; then
+    log "guest kernel lacks IPv6 NAT/filter; Docker bridge egress unavailable"
+    return 0
+  fi
+  daemon_flags=(--ipv6 --fixed-cidr-v6 fd42:7e15:6864::/64 --ip6tables=true
+    --default-network-opt bridge=com.docker.network.enable_ipv6=true)
+}
+
+configure_client_proxy() {
+  [[ -n "${ZEISH_EGRESS_PROXY:-}" && -n "${HOME:-}" ]] || return 0
+  local dir="${DOCKER_CONFIG:-$HOME/.docker}" config tmp
+  config="$dir/config.json"
+  mkdir -p -m 0700 "$dir" || return 1
+  tmp=$(mktemp "$dir/.zeish-proxy.XXXXXX") || return 1
+  if ! jq --arg proxy "$ZEISH_EGRESS_PROXY" \
+    --arg no "${NO_PROXY:-}" \
+    '.proxies.default //= {httpProxy: $proxy, httpsProxy: $proxy, noProxy: $no}' \
+    >"$tmp" < <(if [[ -e "$config" ]]; then cat "$config"; else echo '{}'; fi) ||
+    [[ ! -s "$tmp" ]] || ! mv "$tmp" "$config"; then
+    rm -f "$tmp"
+    return 1
+  fi
+}
+
 start_dockerd() {
   if [[ ! "$READY_TIMEOUT" =~ ^[1-9][0-9]{0,2}$ ]]; then
     log "invalid ZEISH_DOCKER_READY_TIMEOUT; using 30 seconds"
@@ -78,7 +127,7 @@ start_dockerd() {
   # Restart dockerd if it exits; containerd is started and managed by dockerd.
   (
     while true; do
-      dockerd >>"$LOG" 2>&1
+      dockerd "${daemon_flags[@]}" >>"$LOG" 2>&1
       log "dockerd exited with $?; restarting in 1s"
       sleep 1
     done
@@ -110,6 +159,8 @@ main() {
   elif ! check_netfilter; then
     log "not starting dockerd"
   else
+    configure_bridge_egress
+    configure_client_proxy || log "could not configure Docker client proxy defaults"
     start_dockerd || true
   fi
   # The workload still starts when dockerd does not, so the sandbox is

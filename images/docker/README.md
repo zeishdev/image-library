@@ -20,13 +20,13 @@ command, so the sandbox stays reachable. `dockerd`'s own log is
 ## Configuration
 
 `/etc/docker/daemon.json`: `overlay2` storage (the containerd image store is
-off, so all image data is under `/var/lib/docker`), `"ip6tables": false`, and
+off, so all image data is under `/var/lib/docker`), and
 capped `json-file` logs. iptables uses the legacy backend.
 
 | Variable | Effect |
 | --- | --- |
 | `ZEISH_DOCKER_DISABLE=1` | Do not start `dockerd`. |
-| `ZEISH_DOCKER_TMPFS_SIZE` | Size of the tmpfs fallback, e.g. `8g` (default: half of guest RAM). |
+| `ZEISH_DOCKER_TMPFS_SIZE` | Size of the RAM-backed ext4 store, e.g. `8g` (default: half of guest RAM). |
 | `ZEISH_DOCKER_READY_TIMEOUT` | Seconds to wait for the local daemon, from 1 to 999 (default 30). |
 | `ZEISH_DOCKER_SCRATCH=1` | Require an ext4 volume at `/mnt/volumes/docker-scratch` and bind it to `/var/lib/docker`. Wait up to 60 seconds for initd to mount it. |
 
@@ -34,9 +34,9 @@ capped `json-file` logs. iptables uses the legacy backend.
 
 The guest root is overlayfs on tmpfs, and overlay2 cannot use overlayfs as
 its upper layer. If a disk is already mounted at `/var/lib/docker` (a volume
-attached there), it is used as is. Otherwise a tmpfs is mounted there, so
-image layers and container writes use guest RAM and are part of memory
-snapshots. Size the sandbox's memory for the images it will pull.
+attached there), it is used as is. Otherwise an ext4 filesystem is mounted from a sparse file on tmpfs. This
+provides the extended attributes Docker needs to unpack layers while keeping
+image layers and container writes in guest RAM as part of memory snapshots. Size the sandbox's memory for the images it will pull.
 
 For disk-backed Docker in an ordinary sandbox, attach a dedicated ext4
 volume at `/mnt/volumes/docker-scratch` and set `ZEISH_DOCKER_SCRATCH=1` in
@@ -44,6 +44,16 @@ the workload environment. If the mount is missing, Docker stays stopped
 and the workload still starts. Keep the volume attached for the lifetime
 of the daemon. Compute currently rejects these machines as sources for
 base publication.
+
+## Internet access
+
+When Zeish injects `ZEISH_EGRESS_PROXY`, the entrypoint enables IPv6 on
+Docker bridges if the guest kernel supports IPv6 NAT and filtering. This
+lets containers reach the guest's Zeish resolver and HTTP proxy. Docker
+CLI proxy defaults are initialized from the workload environment when the
+user has no default proxy configuration. Container policy is still
+enforced by Zeish. Public access follows the sandbox's effective internet
+policy, which defaults to allow-all.
 
 ## Kernel requirements
 
