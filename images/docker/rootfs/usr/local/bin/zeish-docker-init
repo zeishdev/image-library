@@ -101,6 +101,11 @@ configure_bridge_egress() {
   fi
   daemon_flags=(--ipv6 --fixed-cidr-v6 fd42:7e15:6864::/64 --ip6tables=true
     --default-network-opt bridge=com.docker.network.enable_ipv6=true)
+  if [[ "${DOCKER_INSECURE_NO_IPTABLES_RAW:-}" != 1 ]] &&
+    ! ip6tables -t raw -S >/dev/null 2>&1; then
+    log "guest kernel has no ip6tables raw table; setting DOCKER_INSECURE_NO_IPTABLES_RAW=1"
+    export DOCKER_INSECURE_NO_IPTABLES_RAW=1
+  fi
 }
 
 configure_client_proxy() {

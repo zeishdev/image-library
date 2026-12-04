@@ -59,7 +59,7 @@ policy, which defaults to allow-all.
 
 Bridge networking needs `BRIDGE`, `BRIDGE_NETFILTER`, `VETH`, conntrack, NAT,
 and the iptables `filter`/`nat` tables in the guest kernel. Docker 28+ also
-uses the `raw` table; on a kernel without it the entrypoint sets
+uses the `raw` table. If any enabled IP family lacks it, the entrypoint sets
 `DOCKER_INSECURE_NO_IPTABLES_RAW=1`. The kernel build enables and checks
 these guest options in `build.sh`.
 
