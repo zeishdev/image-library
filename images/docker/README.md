@@ -73,3 +73,9 @@ make -C images/docker smoke     # privileged container on a dev machine
 
 The smoke test checks `docker run hello-world` and a two-service compose
 stack on a user-defined network.
+
+To size a sandbox for a live test, `./footprint.sh IMAGE [MIB...]` runs the
+bridge egress, layer unpacking and running-container workloads under a
+memory cap with no swap. It reports the container's memory counters, which
+exclude the guest kernel and Zeish's own guest processes, so treat the
+smallest passing cap as a floor and not as a sandbox size.
