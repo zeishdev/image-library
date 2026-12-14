@@ -1,4 +1,4 @@
-IMAGE = ghcr.io/spinupdev/workstation
+IMAGE = ghcr.io/zeishdev/workstation
 TAG   = latest
 
 .PHONY: build run

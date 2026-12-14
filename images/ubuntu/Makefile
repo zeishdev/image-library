@@ -1,4 +1,4 @@
-IMAGE = ghcr.io/spinupdev/ubuntu
+IMAGE = ghcr.io/zeishdev/ubuntu
 TAG   = latest
 
 .PHONY: build push
