@@ -1,7 +1,7 @@
 # image-library
 
-Docker images for the spinupdev platform. Images are published to
-[ghcr.io/spinupdev](https://github.com/orgs/spinupdev/packages).
+Docker images for the zeish platform. Images are published to
+[ghcr.io/zeishdev](https://github.com/orgs/zeishdev/packages).
 
 ## Images
 
