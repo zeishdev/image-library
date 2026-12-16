@@ -49,11 +49,14 @@ base publication.
 
 When Zeish injects `ZEISH_EGRESS_PROXY`, the entrypoint enables IPv6 on
 Docker bridges if the guest kernel supports IPv6 NAT and filtering. This
-lets containers reach the guest's Zeish resolver and HTTP proxy. Docker
-CLI proxy defaults are initialized from the workload environment when the
-user has no default proxy configuration. Container policy is still
+lets containers reach the guest's Zeish resolver. Container policy is still
 enforced by Zeish. Public access follows the sandbox's effective internet
 policy, which defaults to allow-all.
+
+Containers get no proxy setting by default, so traffic between containers
+stays on their bridge. Under a restricted internet policy, pass the proxy to
+the containers and builds that need it, for example
+`docker run -e HTTPS_PROXY="$HTTPS_PROXY" ...`.
 
 ## Kernel requirements
 
