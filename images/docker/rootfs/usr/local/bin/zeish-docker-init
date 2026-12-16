@@ -48,30 +48,12 @@ setup_data_root() {
     log "using mounted $DATA_ROOT ($(findmnt -no FSTYPE,SOURCE "$DATA_ROOT"))"
     return 0
   fi
-  # Linux 6.1 tmpfs does not support the user xattrs overlay2 uses when
-  # unpacking some image layers. Keep the backing file in RAM, with ext4
-  # providing the filesystem Docker sees.
-  local backing=/run/zeish-docker-store
-  local image="$backing/docker.ext4"
-  local opts="mode=0700"
+  local opts="mode=0711"
   if [[ -n "${ZEISH_DOCKER_TMPFS_SIZE:-}" ]]; then
     opts+=",size=${ZEISH_DOCKER_TMPFS_SIZE}"
   fi
-  mkdir -p "$backing" || return 1
-  if ! mountpoint -q "$backing"; then
-    mount -t tmpfs -o "$opts" tmpfs "$backing" || return 1
-  fi
-  if [[ ! -f "$image" ]]; then
-    local bytes
-    bytes=$(df --output=size -B1 "$backing" | tail -1) || return 1
-    if ! truncate -s "$bytes" "$image" ||
-      ! mkfs.ext4 -q -F -m 0 -O ^has_journal "$image"; then
-      rm -f "$image"
-      return 1
-    fi
-  fi
-  mount -t ext4 -o loop,nosuid,nodev "$image" "$DATA_ROOT" || return 1
-  log "using RAM-backed ext4 at $DATA_ROOT (image layers count against guest RAM)"
+  mount -t tmpfs -o "$opts" tmpfs "$DATA_ROOT" || return 1
+  log "no disk at $DATA_ROOT; using tmpfs (image layers count against guest RAM)"
 }
 
 # Docker 28+ adds raw-table rules that drop direct-routed traffic to

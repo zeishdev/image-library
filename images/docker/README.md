@@ -26,7 +26,7 @@ capped `json-file` logs. iptables uses the legacy backend.
 | Variable | Effect |
 | --- | --- |
 | `ZEISH_DOCKER_DISABLE=1` | Do not start `dockerd`. |
-| `ZEISH_DOCKER_TMPFS_SIZE` | Size of the RAM-backed ext4 store, e.g. `8g` (default: half of guest RAM). |
+| `ZEISH_DOCKER_TMPFS_SIZE` | Size of the tmpfs fallback, e.g. `8g` (default: half of guest RAM). |
 | `ZEISH_DOCKER_READY_TIMEOUT` | Seconds to wait for the local daemon, from 1 to 999 (default 30). |
 | `ZEISH_DOCKER_SCRATCH=1` | Require an ext4 volume at `/mnt/volumes/docker-scratch` and bind it to `/var/lib/docker`. Wait up to 60 seconds for initd to mount it. |
 
@@ -34,9 +34,9 @@ capped `json-file` logs. iptables uses the legacy backend.
 
 The guest root is overlayfs on tmpfs, and overlay2 cannot use overlayfs as
 its upper layer. If a disk is already mounted at `/var/lib/docker` (a volume
-attached there), it is used as is. Otherwise an ext4 filesystem is mounted from a sparse file on tmpfs. This
-provides the extended attributes Docker needs to unpack layers while keeping
-image layers and container writes in guest RAM as part of memory snapshots. Size the sandbox's memory for the images it will pull.
+attached there), it is used as is. Otherwise a tmpfs is mounted there, so
+image layers and container writes use guest RAM and are part of memory
+snapshots. Size the sandbox's memory for the images it will pull.
 
 For disk-backed Docker in an ordinary sandbox, attach a dedicated ext4
 volume at `/mnt/volumes/docker-scratch` and set `ZEISH_DOCKER_SCRATCH=1` in
@@ -73,9 +73,3 @@ make -C images/docker smoke     # privileged container on a dev machine
 
 The smoke test checks `docker run hello-world` and a two-service compose
 stack on a user-defined network.
-
-To size a sandbox for a live test, `./footprint.sh IMAGE [MIB...]` runs the
-bridge egress, layer unpacking and running-container workloads under a
-memory cap with no swap. It reports the container's memory counters, which
-exclude the guest kernel and Zeish's own guest processes, so treat the
-smallest passing cap as a floor and not as a sandbox size.
