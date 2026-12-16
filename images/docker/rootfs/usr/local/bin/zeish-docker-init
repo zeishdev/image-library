@@ -90,22 +90,6 @@ configure_bridge_egress() {
   fi
 }
 
-configure_client_proxy() {
-  [[ -n "${ZEISH_EGRESS_PROXY:-}" && -n "${HOME:-}" ]] || return 0
-  local dir="${DOCKER_CONFIG:-$HOME/.docker}" config tmp
-  config="$dir/config.json"
-  mkdir -p -m 0700 "$dir" || return 1
-  tmp=$(mktemp "$dir/.zeish-proxy.XXXXXX") || return 1
-  if ! jq --arg proxy "$ZEISH_EGRESS_PROXY" \
-    --arg no "${NO_PROXY:-}" \
-    '.proxies.default //= {httpProxy: $proxy, httpsProxy: $proxy, noProxy: $no}' \
-    >"$tmp" < <(if [[ -e "$config" ]]; then cat "$config"; else echo '{}'; fi) ||
-    [[ ! -s "$tmp" ]] || ! mv "$tmp" "$config"; then
-    rm -f "$tmp"
-    return 1
-  fi
-}
-
 start_dockerd() {
   if [[ ! "$READY_TIMEOUT" =~ ^[1-9][0-9]{0,2}$ ]]; then
     log "invalid ZEISH_DOCKER_READY_TIMEOUT; using 30 seconds"
@@ -147,7 +131,6 @@ main() {
     log "not starting dockerd"
   else
     configure_bridge_egress
-    configure_client_proxy || log "could not configure Docker client proxy defaults"
     start_dockerd || true
   fi
   # The workload still starts when dockerd does not, so the sandbox is
