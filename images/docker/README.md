@@ -20,7 +20,7 @@ command, so the sandbox stays reachable. `dockerd`'s own log is
 ## Configuration
 
 `/etc/docker/daemon.json`: `overlay2` storage (the containerd image store is
-off, so all image data is under `/var/lib/docker`), `"ip6tables": false`, and
+off, so all image data is under `/var/lib/docker`), and
 capped `json-file` logs. iptables uses the legacy backend.
 
 | Variable | Effect |
@@ -45,11 +45,21 @@ and the workload still starts. Keep the volume attached for the lifetime
 of the daemon. Compute currently rejects these machines as sources for
 base publication.
 
+## Internet access
+
+When Zeish injects `ZEISH_EGRESS_PROXY`, the entrypoint enables IPv6 on
+Docker bridges if the guest kernel supports IPv6 NAT and filtering. This
+lets containers reach the guest's Zeish resolver and HTTP proxy. Docker
+CLI proxy defaults are initialized from the workload environment when the
+user has no default proxy configuration. Container policy is still
+enforced by Zeish. Public access follows the sandbox's effective internet
+policy, which defaults to allow-all.
+
 ## Kernel requirements
 
 Bridge networking needs `BRIDGE`, `BRIDGE_NETFILTER`, `VETH`, conntrack, NAT,
 and the iptables `filter`/`nat` tables in the guest kernel. Docker 28+ also
-uses the `raw` table; on a kernel without it the entrypoint sets
+uses the `raw` table. If any enabled IP family lacks it, the entrypoint sets
 `DOCKER_INSECURE_NO_IPTABLES_RAW=1`. The kernel build enables and checks
 these guest options in `build.sh`.
 

@@ -2,7 +2,6 @@
   "storage-driver": "overlay2",
   "features": { "containerd-snapshotter": false },
   "iptables": true,
-  "ip6tables": false,
   "log-driver": "json-file",
   "log-opts": { "max-size": "10m", "max-file": "3" }
 }
