@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=VS Code
+Exec=code --no-sandbox --user-data-dir=/var/lib/zeish/agent-data/vscode /workspace
+Icon=/usr/share/pixmaps/vscode.png

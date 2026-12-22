@@ -1,0 +1,4 @@
+#!/bin/sh
+# The bundle is read-only and versioned as a whole, so no background updates.
+export DISABLE_AUTOUPDATER="${DISABLE_AUTOUPDATER:-1}"
+exec /opt/zeish/agent-tools/claude/claude "$@"

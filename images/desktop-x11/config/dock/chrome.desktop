@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Chrome
+Exec=zeish-chrome --new-window
+Icon=/usr/share/zeish/dock/chrome.png

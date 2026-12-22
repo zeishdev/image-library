@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Exec=xfce4-terminal --disable-server --working-directory=/workspace -x runuser -u user -- bash -l
+Icon=/usr/share/icons/hicolor/128x128/apps/org.xfce.terminal.png

@@ -50,6 +50,7 @@ CHROME_PIDFILE="/tmp/zeish-chrome-${CDP_PORT}.pid"
 # Presence of this file means "a stop was requested" — the watchdog checks it
 # after every browser exit and gives up instead of restarting.
 STOPFILE="/tmp/zeish-chrome-${CDP_PORT}.stop"
+LOCKFILE="/tmp/zeish-chrome-${CDP_PORT}.lock"
 MAX_RESTARTS=5
 
 log() { echo "$(date -u +%FT%TZ) $*" >>"$LOG"; }
@@ -183,14 +184,15 @@ start_background() {
   # --no-startup-window ONLY: passing a URL alongside it asks Chrome to both
   # suppress the startup window and open one, and prewarm is supposed to leave
   # the desktop untouched until --new-window asks for a window.
-  ( watchdog "$bin" --no-startup-window ) >>"$LOG" 2>&1 &
+  # 9>&- : the browser outlives this shell and must not inherit the lock.
+  ( watchdog "$bin" --no-startup-window ) >>"$LOG" 2>&1 9>&- &
   disown
   echo $! >"$WATCHDOG_PIDFILE"
 
   local i
-  for i in $(seq 1 40); do
+  for i in $(seq 1 200); do
     cdp_up && return 0
-    sleep 0.25
+    sleep 0.05
   done
   echo "launch_failed (CDP never came up on 127.0.0.1:${CDP_PORT})" >&2
   tail -n 30 "$LOG" >&2 2>/dev/null || true
@@ -212,18 +214,18 @@ close_browser() {
   fi
 
   local i
-  for i in $(seq 1 40); do
+  for i in $(seq 1 200); do
     cdp_up || break
-    sleep 0.25
+    sleep 0.05
   done
 
   # Still answering after 10s: escalate, then take the watchdog with it.
   if cdp_up && [ -n "$chrome_pid" ]; then
     log "chrome ignored SIGTERM; sending SIGKILL to ${chrome_pid}"
     kill -KILL "$chrome_pid" 2>/dev/null || true
-    for i in $(seq 1 20); do
+    for i in $(seq 1 100); do
       cdp_up || break
-      sleep 0.25
+      sleep 0.05
     done
   fi
 
@@ -248,7 +250,20 @@ watchdog_alive() {
   [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
 }
 
+# Boot prepares Chrome in the background, so a click or an agent call can arrive
+# while that is still running. The lock makes the later caller wait for the
+# browser that is starting instead of racing it with a second one.
 ensure_running() {
+  cdp_up && return 0
+  local rc=0
+  exec 9>"$LOCKFILE"
+  flock 9
+  start_or_wait || rc=$?
+  exec 9>&-
+  return "$rc"
+}
+
+start_or_wait() {
   cdp_up && return 0
 
   # A live watchdog with CDP down means Chrome is mid-restart. Starting a
@@ -258,9 +273,9 @@ ensure_running() {
   # existing one instead.
   if watchdog_alive; then
     local i
-    for i in $(seq 1 40); do
+    for i in $(seq 1 200); do
       cdp_up && return 0
-      sleep 0.25
+      sleep 0.05
     done
     echo "chrome is restarting and CDP did not come back" >&2
     return 1
@@ -282,9 +297,9 @@ open_window() {
   DISPLAY="$DISPLAY_NAME" "$bin" "${base[@]}" --new-window "$url" >>"$LOG" 2>&1 || true
 
   local i
-  for i in $(seq 1 40); do
+  for i in $(seq 1 200); do
     [ "$(page_targets)" -ge 1 ] && { echo "STARTED"; return 0; }
-    sleep 0.25
+    sleep 0.05
   done
   echo "window_wait_timeout" >&2
   return 1

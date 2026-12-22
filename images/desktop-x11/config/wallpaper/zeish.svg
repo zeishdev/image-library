@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1600" viewBox="0 0 2560 1600">
+  <!-- The product mark's Z, filling the screen. Flat shapes and no noise,
+       because x11vnc re-encodes whatever a moved window uncovers. -->
+  <defs>
+    <linearGradient id="fold" x1="2560" y1="0" x2="0" y2="1600" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1C6478"/>
+      <stop offset=".5" stop-color="#3F3B80"/>
+      <stop offset="1" stop-color="#74324A"/>
+    </linearGradient>
+  </defs>
+  <rect width="2560" height="1600" fill="#10121A"/>
+  <path d="M0 0H2560L1936 400H0Z" fill="#181C28"/>
+  <path d="M2560 1600H0L624 1200H2560Z" fill="#181C28"/>
+  <path d="M1980 0H2560V330L580 1600H0V1270Z" fill="url(#fold)"/>
+</svg>

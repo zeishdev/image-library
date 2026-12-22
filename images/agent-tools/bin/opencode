@@ -1,0 +1,4 @@
+#!/bin/sh
+# The bundle is read-only and versioned as a whole, so no background updates.
+export OPENCODE_DISABLE_AUTOUPDATE="${OPENCODE_DISABLE_AUTOUPDATE:-1}"
+exec /opt/zeish/agent-tools/opencode/opencode "$@"

@@ -1,0 +1,13 @@
+{
+  "version": "1.0.116",
+  "artifacts": {
+    "amd64": {
+      "url": "https://x.ai/cli/grok-1.0.116-linux-x86_64",
+      "sha256": "96b7d436d7405eb8b4da5ad5fd9f97c900b8d63175682aa41db119a5ec1c29c0"
+    },
+    "arm64": {
+      "url": "https://x.ai/cli/grok-1.0.116-linux-aarch64",
+      "sha256": "a6ca2d0d93579b4f035037e791e0c2079929a4c905ce61a6fe037ce82636f07c"
+    }
+  }
+}
