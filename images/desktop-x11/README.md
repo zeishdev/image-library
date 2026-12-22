@@ -10,8 +10,9 @@ A headless X11 desktop for agent (`computer_use`) automation:
 | Component | Role |
 |-----------|------|
 | `Xvfb :1` | headless X server (`+extension XTEST` **required**; `-auth $XAUTHORITY`, **not** `-ac`) |
-| `xfwm4`   | stand-alone window manager (no panel, no session) |
-| `picom`   | compositor, `--backend xrender` (no GLX/DRI in a container) |
+| `xfwm4`   | stand-alone window manager (no session) |
+| `tint2`   | the dock: Chrome, Files, Terminal, VS Code, then one icon per open window |
+| `hsetroot` | paints the wallpaper |
 | `x11vnc`  | RFB capture of `:1`, bound to `127.0.0.1` only |
 | `websockify` + noVNC | the single external face, on `:6080` |
 | `sandboxd` | the one guest agent — drives `:1` in-process over XTEST + core `GetImage`. **Started by initd, not supervisord** (see below). |
@@ -22,13 +23,40 @@ A headless X11 desktop for agent (`computer_use`) automation:
 |--|--|--|
 | Display server | Wayland (labwc, headless `WLR_BACKENDS`) | X11 (`Xvfb :1`) |
 | Capture | `wayvnc` over `wlr-screencopy` | `x11vnc` over RFB |
-| Session | full Budgie desktop | bare `xfwm4` + `picom` |
+| Session | full Budgie desktop | `xfwm4` + a `tint2` dock, no compositor |
 | Input/screenshot | out-of-process `desktop-agentd` over a Wayland socket + UDS | **in-process** in `sandboxd` (no separate daemon, no UDS hop) |
 | Keyboard | shells out to `wtype` | XTEST directly (`x11rb`, pure Rust) |
 | Clipboard | n/a | `xclip` (sandboxd shells out) |
 
 `desktop-agentd` does not exist here. There is no Wayland, `labwc`, `wayvnc`, or
 `wtype` in this image.
+
+## Dock and wallpaper
+
+`config/dock/tint2rc` lists the launchers, one `.desktop` file each in the same
+directory. Chrome opens through `zeish-chrome`, so a person and the agent share
+one browser and profile. The desktop itself runs as root; Terminal drops to
+`user`, because the agent CLIs keep their settings in `/home/user` and Claude
+Code refuses some modes as root.
+
+`config/wallpaper/zeish.png` is what the image uses, rendered from `zeish.svg`
+next to it at 2560x1600. Keep it to flat shapes: x11vnc re-encodes whatever a
+moved window uncovers.
+
+## Startup
+
+- `entrypoint.sh` knocks on supervisord's control socket. supervisord otherwise
+  waits a full second before it starts anything.
+- `config/xfconf` holds xfwm4's default settings. Without them xfwm4 writes them
+  into each new profile one at a time, about two seconds before the first window
+  frame.
+- `chrome-prepare` starts Chrome without a window once the dock is up, so the
+  first click or navigation only opens a window.
+
+## Agent CLIs
+
+Claude Code, Codex, Antigravity, Grok and OpenCode are not in this image. See
+[`agent-tools`](../agent-tools).
 
 ## Ports
 

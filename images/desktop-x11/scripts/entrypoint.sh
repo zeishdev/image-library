@@ -65,4 +65,13 @@ xauth -f "${XAUTHORITY}" remove "${DISPLAY}" 2>/dev/null || true
 xauth -f "${XAUTHORITY}" add "${DISPLAY}" MIT-MAGIC-COOKIE-1 \
 	"$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 
+# supervisord starts its programs only after its first poll, which waits a full
+# second unless something arrives on its control socket. Knock on it.
+(
+	for _ in $(seq 100); do
+		curl -s -o /dev/null --max-time 1 --unix-socket /run/supervisor.sock http://localhost/ && break
+		sleep 0.02
+	done
+) &
+
 exec /usr/bin/supervisord -c /etc/supervisor/supervisord.conf

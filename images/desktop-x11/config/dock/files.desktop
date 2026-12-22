@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Exec=thunar /workspace
+Icon=/usr/share/icons/Adwaita/scalable/places/folder.svg

@@ -10,7 +10,7 @@ Docker images for the zeish platform. Images are published to
 | [`base`](images/base) | ubuntu:26.04 | Shared dev toolchain: Docker, version-switchable Go/Node/Python (`g`/`nvm`/`pyenv`), ripgrep/fzf/fd/gh/jq, filebrowser, Gemini CLI, **Chrome** (amd64) / Playwright Chromium (arm64), `zeish-chrome-cdp` helper. Not run standalone in practice — `desktop-x11` and `workstation` both build `FROM` it |
 | [`agent-tools`](images/agent-tools) | scratch | Claude Code, Codex, Antigravity, Grok and OpenCode as a read-only bundle for `/opt/zeish/agent-tools`, released separately from the images that use it |
 | [`docker`](images/docker) | ubuntu:26.04 | Docker CE, Buildx and the Compose plugin with `dockerd` started inside the microVM |
-| [`desktop-x11`](images/desktop-x11) | `base` | X11 desktop: Xvfb/xfwm4/picom/x11vnc over noVNC (`:6080`); `sandboxd` drives input/screenshot in-process over XTEST (no `desktop-agentd`, no Wayland). `zeish-chrome` visible-window/CDP launcher |
+| [`desktop-x11`](images/desktop-x11) | `base` | X11 desktop with a dock: Xvfb/xfwm4/tint2/x11vnc over noVNC (`:6080`); `sandboxd` drives input/screenshot in-process over XTEST (no `desktop-agentd`, no Wayland). `zeish-chrome` visible-window/CDP launcher |
 | [`ubuntu`](images/ubuntu) | ubuntu:26.04 | Base Ubuntu with SSH, user setup, and init |
 | [`workstation`](images/workstation) | `base` | Headless dev workstation — `base` plus sshd |
 
