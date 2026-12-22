@@ -81,7 +81,8 @@ RUN ARCH=$(dpkg --print-architecture) \
     fi
 
 # ── Python tooling (system-wide) ─────────────────────────────────────────────
-RUN pip3 install --no-cache-dir --break-system-packages uv pipx
+# --ignore-installed: apt owns `packaging`, and pip cannot replace that copy.
+RUN pip3 install --no-cache-dir --break-system-packages --ignore-installed packaging uv pipx
 
 # ── User setup ────────────────────────────────────────────────────────────────
 RUN echo 'tzdata tzdata/Areas select Etc' | debconf-set-selections \
