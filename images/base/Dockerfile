@@ -177,8 +177,8 @@ RUN su -p user -c '\
 # ── AI agent CLIs ─────────────────────────────────────────────────────────────
 # Claude Code, Codex, Antigravity, Grok and OpenCode are NOT installed here. They
 # ship as images/agent-tools, mounted or composed at /opt/zeish/agent-tools, so a
-# CLI release never rebuilds this image. ~/.local/bin and npm's global bin come
-# first on PATH, so a version someone installs in their sandbox still wins.
+# CLI release never rebuilds this image. In login shells ~/.local/bin and npm's
+# global bin come first on PATH, so a version someone installs still wins.
 RUN mkdir -p /opt/zeish/agent-tools \
     && su -p user -c '\
     mkdir -p "$HOME/.config" "$HOME/.cache" "$HOME/.local/bin" "$HOME/.local/share" "$HOME/.local/state" \

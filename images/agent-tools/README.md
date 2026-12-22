@@ -25,8 +25,9 @@ checksum, so its lock holds the hash of the file `make update` downloaded.
 
 The wrappers in `bin/` turn off each CLI's background updater, because the
 bundle is read-only. Someone who wants another version installs it in their
-sandbox as usual: `~/.local/bin` and npm's global directory come first on
-`PATH`.
+sandbox as usual: `~/.local/bin` comes first on `PATH`, and so does npm's global
+directory in a login shell. Other shells don't load nvm, so they don't see
+npm's directory.
 
 ## Ship it
 

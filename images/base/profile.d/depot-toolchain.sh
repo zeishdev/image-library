@@ -5,6 +5,8 @@ export NVM_DIR="/home/user/.nvm"
 export PYENV_ROOT="/home/user/.pyenv"
 export GOROOT="/home/user/.go"
 export GOPATH="/home/user/go"
-export PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$GOROOT/bin:$GOPATH/bin:/home/user/.local/bin:/opt/zeish/agent-tools/bin:$PATH"
+export PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$GOROOT/bin:$GOPATH/bin:/home/user/.local/bin:$PATH"
+# Last, so a CLI installed with npm (nvm put its bin directory on PATH above) wins.
+export PATH="$PATH:/opt/zeish/agent-tools/bin"
 
 command -v pyenv >/dev/null 2>&1 && eval "$(pyenv init -)"
