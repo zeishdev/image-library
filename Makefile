@@ -1,4 +1,4 @@
-.PHONY: build base desktop-x11 docker ubuntu workstation
+.PHONY: build agent-tools base desktop-x11 docker ubuntu workstation
 
 build: base desktop-x11 docker ubuntu workstation
 
@@ -7,6 +7,9 @@ base:
 
 desktop-x11: base
 	$(MAKE) -C images/desktop-x11 build
+
+agent-tools:
+	$(MAKE) -C images/agent-tools build
 
 docker:
 	$(MAKE) -C images/docker build

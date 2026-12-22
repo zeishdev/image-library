@@ -10,7 +10,7 @@ ENV LANG=en_US.UTF-8 \
     PYENV_ROOT=/home/user/.pyenv \
     GOROOT=/home/user/.go \
     GOPATH=/home/user/go \
-    PATH="/home/user/.pyenv/bin:/home/user/.pyenv/shims:/home/user/.go/bin:/home/user/go/bin:/home/user/.local/bin:${PATH}"
+    PATH="/home/user/.pyenv/bin:/home/user/.pyenv/shims:/home/user/.go/bin:/home/user/go/bin:/home/user/.local/bin:/opt/zeish/agent-tools/bin:${PATH}"
 
 # ── Base system + dev utilities ──────────────────────────────────────────────
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -174,17 +174,17 @@ RUN su -p user -c '\
     && curl -fsSL https://github.com/stefanmaric/g/releases/latest/download/install | sh -s -- -y \
     '
 
-# ── AI agent CLIs (need nvm's node on PATH) ───────────────────────────────────
-RUN su -p user -c '\
-    . "$NVM_DIR/nvm.sh" && npm install -g \
-        @anthropic-ai/claude-code \
-        @openai/codex \
-        @google/gemini-cli \
+# ── AI agent CLIs ─────────────────────────────────────────────────────────────
+# Claude Code, Codex, Antigravity, Grok and OpenCode are NOT installed here. They
+# ship as images/agent-tools, mounted or composed at /opt/zeish/agent-tools, so a
+# CLI release never rebuilds this image. ~/.local/bin and npm's global bin come
+# first on PATH, so a version someone installs in their sandbox still wins.
+RUN mkdir -p /opt/zeish/agent-tools \
+    && su -p user -c '\
+    mkdir -p "$HOME/.config" "$HOME/.cache" "$HOME/.local/bin" "$HOME/.local/share" "$HOME/.local/state" \
+    && . "$NVM_DIR/nvm.sh" && npm install -g @google/gemini-cli \
     && npm cache clean --force \
     '
-
-# ── Grok Build (xAI's official coding agent CLI) ──────────────────────────────
-RUN su -p user -c 'curl -fsSL https://x.ai/cli/install.sh | bash || true'
 
 # ── Shell profile: make nvm/pyenv/g available in every login & exec shell ────
 # No `chown -R /home/user` here: everything under it was already installed as

@@ -1,0 +1,5 @@
+#!/bin/sh
+# The bundle is read-only and versioned as a whole, so no background updates.
+# Only the literal "true" turns the updater off.
+export AGY_CLI_DISABLE_AUTO_UPDATE="${AGY_CLI_DISABLE_AUTO_UPDATE:-true}"
+exec /opt/zeish/agent-tools/antigravity/agy "$@"

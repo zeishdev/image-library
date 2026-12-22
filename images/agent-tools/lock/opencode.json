@@ -1,0 +1,13 @@
+{
+  "version": "2.6.7",
+  "artifacts": {
+    "amd64": {
+      "url": "https://github.com/anomalyco/opencode/releases/download/v2.6.7/opencode-linux-x64-baseline.tar.gz",
+      "sha256": "528ca8f31e1260ac12e3a1898227637fec5254fd0286f0b56dbe740b8ba87217"
+    },
+    "arm64": {
+      "url": "https://github.com/anomalyco/opencode/releases/download/v2.6.7/opencode-linux-arm64.tar.gz",
+      "sha256": "0dfa90d9c80b232d017b6d14432306e47ed491eb9e99efdf2a8c2b4e261ee184"
+    }
+  }
+}

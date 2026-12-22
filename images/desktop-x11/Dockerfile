@@ -70,21 +70,6 @@ RUN wget -qO- https://packages.microsoft.com/keys/microsoft.asc \
     && apt-get update && apt-get install -y --no-install-recommends code \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# ── Claude Code + Codex CLIs (official native builds, no Node.js needed) ─────
-# Neither Anthropic nor OpenAI ships an official Linux desktop app for these
-# (both are Mac/Windows-only) — CLIs only, installed system-wide under
-# /usr/local/bin rather than the installer's default ~/.local/bin so every
-# shell/user picks them up without PATH changes.
-RUN ARCH=$(dpkg --print-architecture) \
-    && curl -fsSL https://claude.ai/install.sh | bash \
-    && mv /home/user/.local/bin/claude /usr/local/bin/claude \
-    && CODEX_ARCH=$([ "$ARCH" = "arm64" ] && echo aarch64 || echo x86_64) \
-    && CODEX_VERSION=$(curl -fsSL https://api.github.com/repos/openai/codex/releases/latest | grep -m1 '"tag_name"' | sed -E 's/.*"rust-v([^"]+)".*/\1/') \
-    && curl -fsSL "https://github.com/openai/codex/releases/download/rust-v${CODEX_VERSION}/codex-${CODEX_ARCH}-unknown-linux-musl.tar.gz" \
-        | tar -xz -C /tmp \
-    && mv /tmp/codex-${CODEX_ARCH}-unknown-linux-musl /usr/local/bin/codex \
-    && chmod +x /usr/local/bin/codex
-
 # ── Default browser (arch-dependent — see base/Dockerfile's Chrome comment:
 # amd64 gets real Google Chrome; arm64's "chrome" is Playwright's automation
 # Chromium). Chrome itself comes from `base`; do NOT reinstall it here. ───────
