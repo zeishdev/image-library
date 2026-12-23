@@ -53,15 +53,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# ── noVNC (spinupdev fork, zeish-desktop branch: stripped UI, auto-connect) ──
+# ── noVNC (zeishdev fork, zeish-desktop branch) ─────────────────────────────
 # Pinned to a commit, not the branch tip: GH Actions' layer cache (type=gha)
 # keys on this instruction's literal text, so `--branch zeish-desktop` alone
 # would keep serving a stale clone from cache forever after the fork moves —
 # bump this SHA whenever zeish-desktop gets new commits that need to ship.
-# Kept byte-for-byte identical to images/desktop so the viewer is the same.
-RUN git clone https://github.com/spinupdev/noVNC.git /opt/novnc && \
-    git -C /opt/novnc checkout 5280513 && \
-    ln -sf /opt/novnc/vnc.html /opt/novnc/index.html
+# Same SHA as ./Dockerfile.slim. desktop.html is the viewer that reconnects by
+# itself; noVNC's own page stays available at vnc.html.
+RUN git clone https://github.com/zeishdev/noVNC.git /opt/novnc && \
+    git -C /opt/novnc checkout 5e7cdc607232d55720aee8f5aded501fa0d67193 && \
+    ln -sf /opt/novnc/desktop.html /opt/novnc/index.html
 
 # ── VS Code (Microsoft's official build, not VSCodium) ───────────────────────
 RUN wget -qO- https://packages.microsoft.com/keys/microsoft.asc \
