@@ -90,7 +90,8 @@ Environment variables for the desktop image:
 
 Releases are tag-driven. Pushing a tag of the form `<image>/v<semver>` triggers
 the [build workflow](.github/workflows/build.yml), which builds the image and
-pushes both the version tag and `latest` to GHCR.
+pushes the version tag to GHCR. A normal version (`v1.2.0`) also moves `latest`;
+one with a suffix (`v1.2.0-rc.1`) doesn't, so use that for a test.
 
 ```sh
 # Release desktop-x11 v1.2.0
@@ -107,6 +108,11 @@ The workflow builds for all platforms listed in the image's `platform` file.
 `desktop-x11` and `workstation` `FROM ghcr.io/zeishdev/base:latest` — release
 `base` first (`git tag base/v1.0.0 && git push origin base/v1.0.0`) whenever
 its Dockerfile changes, before re-releasing `desktop-x11`/`workstation`.
+
+Images built from `base` have no agent CLIs of their own. The workflow adds
+[`agent-tools`](images/agent-tools) to them as one extra layer and starts every
+CLI on each platform. If one fails, nothing is tagged. A local `make build`
+gives the image without the tools.
 
 ## Adding a new image
 

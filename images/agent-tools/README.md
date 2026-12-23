@@ -42,12 +42,19 @@ template publication:
 
 Compute checks the digest again on each worker and mounts the bundle read-only.
 A sandbox restored from a snapshot keeps the bundle that snapshot was taken
-with; new template versions get the new one. Zeish Cloud doesn't name bundles in
-its publications yet, so today this path needs a direct call to regiond.
+with; new template versions get the new one. A sandbox created from a Cloud
+snapshot loses the bundle until Compute's `CreateFromBase` carries it over, so
+releases use the composed form for now.
 
-**Composed (works with any registry).** One extra layer on a published image:
+**Composed (what releases publish).** One extra layer on an image built from
+`base`. The [release workflow](../../.github/workflows/build.yml) does this for
+`desktop-x11` and `workstation`, with the versions in `lock/` at the tagged
+commit, and publishes nothing if a CLI doesn't start. So a CLI update reaches
+those images with their next release. To do the same locally:
 
 ```sh
-make compose BASE=ghcr.io/zeishdev/desktop-x11:<tag> TAG=<tools tag> AS=<new tag>
-make smoke BASE=<new tag>
+make compose BASE=<image without the tools> AS=<new tag>
 ```
+
+`smoke.sh` is the check. A tool added to `lock/` has to be added there too, or
+the check fails.
