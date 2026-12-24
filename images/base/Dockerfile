@@ -13,7 +13,7 @@ ENV LANG=en_US.UTF-8 \
     PATH="/home/user/.pyenv/bin:/home/user/.pyenv/shims:/home/user/.go/bin:/home/user/go/bin:/home/user/.local/bin:/opt/zeish/agent-tools/bin:${PATH}"
 
 # ── Base system + dev utilities ──────────────────────────────────────────────
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
         ca-certificates curl wget gnupg \
         apt-transport-https software-properties-common lsb-release \
         # shell & terminal
@@ -117,7 +117,7 @@ RUN echo 'tzdata tzdata/Areas select Etc' | debconf-set-selections \
 
 # ── Node.js via nvm (version-switchable) ──────────────────────────────────────
 RUN su -p user -c '\
-    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.5/install.sh | bash \
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash \
     && . "$NVM_DIR/nvm.sh" \
     && nvm install --lts \
     && nvm alias default "lts/*" \
@@ -149,15 +149,15 @@ RUN chmod +x /usr/local/bin/zeish-chrome-cdp
 # purging them within this single RUN keeps them out of the image entirely
 # (a separate later `apt purge` would only mark them deleted, not shrink the
 # layer they were installed in).
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
         libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev \
         libncurses-dev libffi-dev liblzma-dev tk-dev \
     && su -p user -c '\
         export PATH="$PYENV_ROOT/bin:$PATH" \
         && curl https://pyenv.run | bash \
         && eval "$(pyenv init -)" \
-        && pyenv install 3.12.7 \
-        && pyenv global 3.12.7 \
+        && pyenv install 3.14.8 \
+        && pyenv global 3.14.8 \
         ' \
     && apt-get purge -y --auto-remove \
         libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev \
