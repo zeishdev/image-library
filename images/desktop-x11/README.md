@@ -136,6 +136,12 @@ security boundary is proxyd's authenticated DesktopSession route plus the
 microVM network isolation. Deployments must not publish the guest address or
 port 6080 to a tenant or shared node network.
 
+Web pages open in the sandbox can reach the port too, and must not control the
+desktop. `websockify-fork` therefore refuses a WebSocket whose `Origin` is not the
+site it connects to, and one from the sandbox itself under any other name than
+`localhost`. sandboxd's desktop gateway makes the same checks and marks what it
+lets through with `X-Zeish-Gateway`.
+
 ## Build / run
 
 ```sh
