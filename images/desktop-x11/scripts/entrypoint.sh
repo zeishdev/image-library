@@ -23,13 +23,13 @@ fi
 : "${USER:=root}"
 : "${HOME:=/root}"
 : "${DISPLAY:=:1}"
-: "${VNC_PORT:=5900}"
+: "${VNC_SOCKET:=/run/zeish/vnc.sock}"
 : "${PROXY_PORT:=6080}"
 : "${VNC_RESOLUTION:=1280x800}"
 : "${VNC_DEPTH:=24}"
 : "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
 : "${XAUTHORITY:=/run/zeish/Xauthority}"
-export USER HOME DISPLAY VNC_PORT PROXY_PORT VNC_RESOLUTION VNC_DEPTH \
+export USER HOME DISPLAY VNC_SOCKET PROXY_PORT VNC_RESOLUTION VNC_DEPTH \
 	XDG_RUNTIME_DIR XAUTHORITY
 
 mkdir -p /var/log/supervisor /run/sshd /run/dbus /run/user

@@ -6,7 +6,15 @@ set -uo pipefail
 root=/opt/zeish/agent-tools
 export HOME=/home/user USER=user
 failed=0
-for entry in agy:antigravity claude:claude codex:codex grok:grok opencode:opencode; do
+tools=(agy:antigravity claude:claude codex:codex grok:grok opencode:opencode)
+# A tool that is in the bundle but not checked here must not pass unnoticed.
+listed=$(printf '%s\n' "${tools[@]##*:}" | sort)
+locked=$(cd "$root/lock" && printf '%s\n' *.json | sed 's/\.json$//' | sort)
+if [ "$listed" != "$locked" ]; then
+	echo "FAIL the bundle has: ${locked//$'\n'/ }; checked here: ${listed//$'\n'/ }"
+	failed=1
+fi
+for entry in "${tools[@]}"; do
 	command=${entry%%:*}
 	tool=${entry##*:}
 	want=$(jq -r .version "$root/lock/$tool.json")

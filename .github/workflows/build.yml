@@ -14,42 +14,25 @@ jobs:
     name: Prepare
     runs-on: ubuntu-latest
     outputs:
-      image: ${{ steps.image.outputs.name }}
-      platforms: ${{ steps.platform.outputs.targets }}
-      platform_matrix: ${{ steps.platform.outputs.matrix }}
+      image: ${{ steps.plan.outputs.image }}
+      platform_matrix: ${{ steps.plan.outputs.platform_matrix }}
+      agent_tools: ${{ steps.plan.outputs.agent_tools }}
+      tags: ${{ steps.plan.outputs.tags }}
     steps:
-      - name: Parse image name from tag
-        id: image
-        run: |
-          TAG="${{ github.ref_name }}"
-          IMAGE="${TAG%%/*}"
-          echo "name=${IMAGE}" >> "$GITHUB_OUTPUT"
-
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Read platform targets
-        id: platform
+      - name: Check the release rules
+        run: python3 -m unittest discover -s tests -p test_release_plan.py -v
+
+      - name: Plan the release
+        id: plan
+        env:
+          TAG: ${{ github.ref_name }}
+          REGISTRY: ghcr.io/${{ github.repository_owner }}
         run: |
-          FILE="images/${{ steps.image.outputs.name }}/platform"
-          if [ -f "$FILE" ]; then
-            TARGETS="$(cat "$FILE" | tr -d '[:space:]')"
-          else
-            TARGETS="linux/amd64"
-          fi
-          echo "targets=${TARGETS}" >> "$GITHUB_OUTPUT"
-          # Native runner per platform — no QEMU emulation. arm64 in particular
-          # was taking 45-60+ minutes emulated (syscall-heavy steps like
-          # apt-installing Chromium's dependency set); native arm64 runners
-          # build at the same speed as amd64.
-          MATRIX="$(echo "$TARGETS" | tr ',' '\n' | jq -R -s -c '
-            split("\n") | map(select(length > 0)) | map(
-              if . == "linux/arm64" then {platform: ., runner: "ubuntu-24.04-arm"}
-              else {platform: ., runner: "ubuntu-latest"}
-              end
-            )
-          ')"
-          echo "matrix=${MATRIX}" >> "$GITHUB_OUTPUT"
+          plan="$(python3 scripts/release_plan.py "$TAG" "$REGISTRY")"
+          tee -a "$GITHUB_OUTPUT" <<< "$plan"
 
   build:
     name: Build (${{ matrix.platform }})
@@ -86,10 +69,48 @@ jobs:
           cache-from: type=gha,scope=${{ needs.prepare.outputs.image }}-${{ matrix.platform }}
           cache-to: type=gha,mode=max,scope=${{ needs.prepare.outputs.image }}-${{ matrix.platform }}
 
+      # Images built from base have no agent CLIs of their own. The tags go on
+      # the image with the tools, and only after every CLI has started in it on
+      # this platform. The image from the step above stays untagged.
+      - name: Check that the agent tools start
+        if: needs.prepare.outputs.agent_tools == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: images/agent-tools
+          target: smoke
+          platforms: ${{ matrix.platform }}
+          build-args: |
+            IMAGE=ghcr.io/${{ github.repository_owner }}/${{ needs.prepare.outputs.image }}@${{ steps.build.outputs.digest }}
+          outputs: type=cacheonly
+
+      - name: Add the agent tools and push by digest
+        id: compose
+        if: needs.prepare.outputs.agent_tools == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: images/agent-tools
+          target: composed
+          platforms: ${{ matrix.platform }}
+          build-args: |
+            IMAGE=ghcr.io/${{ github.repository_owner }}/${{ needs.prepare.outputs.image }}@${{ steps.build.outputs.digest }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/${{ needs.prepare.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+
       - name: Export digest
+        env:
+          AGENT_TOOLS: ${{ needs.prepare.outputs.agent_tools }}
+          BUILT: ${{ steps.build.outputs.digest }}
+          COMPOSED: ${{ steps.compose.outputs.digest }}
         run: |
+          case "$AGENT_TOOLS" in
+            true) digest="$COMPOSED" ;;
+            false) digest="$BUILT" ;;
+            *) echo "agent_tools is '$AGENT_TOOLS'" >&2; exit 1 ;;
+          esac
+          [ -n "$digest" ] || { echo "no digest to publish" >&2; exit 1; }
           mkdir -p /tmp/digests
-          digest="${{ steps.build.outputs.digest }}"
           touch "/tmp/digests/${digest#sha256:}"
 
       - name: Upload digest
@@ -122,29 +143,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Docker metadata
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ github.repository_owner }}/${{ needs.prepare.outputs.image }}
-          tags: |
-            type=match,pattern=.+/(v.*),group=1
-            type=raw,value=latest
-
       - name: Create manifest list and push
         working-directory: /tmp/digests
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/${{ needs.prepare.outputs.image }}
+          TAGS: ${{ needs.prepare.outputs.tags }}
         run: |
-          IMAGE="ghcr.io/${{ github.repository_owner }}/${{ needs.prepare.outputs.image }}"
-          TAGS='${{ steps.meta.outputs.tags }}'
-          TAG_ARGS=""
-          while IFS= read -r tag; do
-            [ -z "$tag" ] && continue
-            TAG_ARGS="${TAG_ARGS} -t ${tag}"
-          done <<< "$TAGS"
-          # shellcheck disable=SC2086
-          docker buildx imagetools create ${TAG_ARGS} \
-            $(printf "${IMAGE}@sha256:%s " *)
-
-      - name: Inspect
-        run: |
-          docker buildx imagetools inspect ghcr.io/${{ github.repository_owner }}/${{ needs.prepare.outputs.image }}:latest
+          args=()
+          for tag in $TAGS; do args+=(-t "$tag"); done
+          for digest in *; do args+=("$IMAGE@sha256:$digest"); done
+          docker buildx imagetools create "${args[@]}"
+          for tag in $TAGS; do docker buildx imagetools inspect "$tag"; done

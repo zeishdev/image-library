@@ -19,8 +19,10 @@ bundle:
 	@cd $(OUT) && shasum -a 256 agent-tools.squashfs
 
 # make compose BASE=ghcr.io/zeishdev/desktop-x11:v1.1.0 AS=<new tag>
+# Builds nothing if a CLI doesn't start on top of BASE.
 compose:
-	docker build -f compose.Dockerfile --build-arg IMAGE=$(BASE) --build-arg TOOLS=$(IMAGE):$(TAG) -t $(AS) $(DIR)
+	docker build --target smoke --output type=cacheonly --build-arg IMAGE=$(BASE) $(DIR)
+	docker build --target composed --build-arg IMAGE=$(BASE) -t $(AS) $(DIR)
 
 # make smoke BASE=<a composed image>
 smoke:

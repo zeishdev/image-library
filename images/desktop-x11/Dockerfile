@@ -3,10 +3,10 @@ FROM ghcr.io/zeishdev/base:latest
 ARG DEBIAN_FRONTEND=noninteractive
 
 # DISPLAY/VNC_* are read by the supervisord units and by `zeish-chrome`
-# (CDP port = 9222 + <display-number>, so :1 -> 9223). VNC_PORT is loopback
-# only; PROXY_PORT (noVNC/websockify) is the single external face.
+# (CDP port = 9222 + <display-number>, so :1 -> 9223). Raw VNC has no
+# port, only VNC_SOCKET; PROXY_PORT (noVNC/websockify) is the single way in.
 ENV DISPLAY=:1 \
-    VNC_PORT=5900 \
+    VNC_SOCKET=/run/zeish/vnc.sock \
     PROXY_PORT=6080 \
     VNC_RESOLUTION=1280x800 \
     VNC_DEPTH=24 \
@@ -126,7 +126,7 @@ RUN mkdir -p /etc/zeish && printf '%s\n' \
         ': "${USER:=user}"' \
         'if [ -z "${HOME:-}" ] || [ "${HOME}" = "/" ]; then HOME=/home/user; fi' \
         ': "${DISPLAY:=:1}"' \
-        ': "${VNC_PORT:=5900}"' \
+        ': "${VNC_SOCKET:=/run/zeish/vnc.sock}"' \
         ': "${PROXY_PORT:=6080}"' \
         ': "${VNC_RESOLUTION:=1280x800}"' \
         ': "${VNC_DEPTH:=24}"' \

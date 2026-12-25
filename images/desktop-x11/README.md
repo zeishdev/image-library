@@ -13,7 +13,7 @@ A headless X11 desktop for agent (`computer_use`) automation:
 | `xfwm4`   | stand-alone window manager (no session) |
 | `tint2`   | the dock: Chrome, Files, Terminal, VS Code, then one icon per open window |
 | `hsetroot` | paints the wallpaper |
-| `x11vnc`  | RFB capture of `:1`, bound to `127.0.0.1` only |
+| `x11vnc`  | RFB capture of `:1`, on the socket `/run/zeish/vnc.sock`, no TCP port |
 | `websockify` + noVNC | the single external face, on `:6080` |
 | `sandboxd` | the one guest agent — drives `:1` in-process over XTEST + core `GetImage`. **Started by initd, not supervisord** (see below). |
 
@@ -63,7 +63,6 @@ Claude Code, Codex, Antigravity, Grok and OpenCode are not in this image. See
 | Port | Bind | What |
 |------|------|------|
 | `6080` | `0.0.0.0` (EXPOSEd) | unauthenticated noVNC / websockify — reachable only through proxyd's authenticated DesktopSession route; guest networking must not expose this port directly |
-| `5900` | `127.0.0.1` | raw VNC (x11vnc), loopback only |
 | `9222 + <display-number>` | `127.0.0.1` | Chrome DevTools Protocol. `DISPLAY=:1` → **9223**. Never bound to a routable address. |
 
 ## `sandboxd` is injected and initd-managed, not baked
@@ -127,7 +126,7 @@ the same file before starting a fork's Xvfb.
 | `DISPLAY` | `:1` | X display (also drives the CDP port) |
 | `VNC_RESOLUTION` | `1280x800` | Xvfb screen geometry |
 | `VNC_DEPTH` | `24` | Xvfb colour depth |
-| `VNC_PORT` | `5900` | loopback x11vnc port |
+| `VNC_SOCKET` | `/run/zeish/vnc.sock` | x11vnc socket; its folder is open to root only |
 | `PROXY_PORT` | `6080` | noVNC / websockify port |
 | `ZEISH_EGRESS_PROXY` | unset | Compute-managed public egress proxy passed to Chrome's `--proxy-server`; loopback and `.internal` destinations bypass it |
 
@@ -135,6 +134,13 @@ Port 6080 intentionally has no second websockify password or token. The
 security boundary is proxyd's authenticated DesktopSession route plus the
 microVM network isolation. Deployments must not publish the guest address or
 port 6080 to a tenant or shared node network.
+
+Web pages open in the sandbox can reach the port too, and must not control the
+desktop. `websockify-fork` therefore refuses a WebSocket whose `Origin` is not the
+site it connects to, and one from the sandbox itself under any other name than
+`localhost`. sandboxd's desktop gateway makes the same checks and marks what it
+lets through with `X-Zeish-Gateway`. x11vnc has no such check, so it listens on a
+socket that only root can open, and on no port.
 
 ## Build / run
 

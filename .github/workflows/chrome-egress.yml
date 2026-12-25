@@ -7,14 +7,20 @@ on:
       - 'images/base/Dockerfile'
       - 'images/base/scripts/zeish-chrome*'
       - 'images/desktop-x11/scripts/zeish-chrome'
+      - 'images/desktop-x11/config/supervisord.conf'
+      - 'images/desktop-x11/scripts/websockify-fork.py'
       - 'tests/test_chrome_egress.py'
+      - 'tests/test_desktop_websocket.py'
   push:
     paths:
       - '.github/workflows/chrome-egress.yml'
       - 'images/base/Dockerfile'
       - 'images/base/scripts/zeish-chrome*'
       - 'images/desktop-x11/scripts/zeish-chrome'
+      - 'images/desktop-x11/config/supervisord.conf'
+      - 'images/desktop-x11/scripts/websockify-fork.py'
       - 'tests/test_chrome_egress.py'
+      - 'tests/test_desktop_websocket.py'
 
 permissions:
   contents: read
@@ -31,3 +37,5 @@ jobs:
             images/desktop-x11/scripts/zeish-chrome
       - name: Check managed browser egress arguments
         run: python3 -m unittest discover -s tests -p test_chrome_egress.py -v
+      - name: Check who may open the desktop
+        run: python3 -m unittest discover -s tests -p test_desktop_websocket.py -v
