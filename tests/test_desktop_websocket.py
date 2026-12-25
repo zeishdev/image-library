@@ -52,6 +52,12 @@ class DesktopWebSocketTest(unittest.TestCase):
         gateway = {"X-Zeish-Gateway": "1"}
         self.check(True, LOCAL, "box.test", "https://box.test", **gateway)
 
+    def test_raw_vnc_has_no_port(self):
+        # x11vnc answers WebSockets itself and does not look at Origin.
+        config = (SCRIPT.parents[1] / "config/supervisord.conf").read_text()
+        command = next(l for l in config.splitlines() if "exec x11vnc" in l)
+        self.assertIn("-rfbport 0 -rfbportv6 0 -unixsock ", command)
+
 
 if __name__ == "__main__":
     unittest.main()
