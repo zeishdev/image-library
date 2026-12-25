@@ -11,7 +11,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 # Read by supervisord.conf and by sandboxd's DISPLAY/XDG forwarding. No `user`
 # account here (unlike base), so HOME/USER point at root.
 ENV DISPLAY=:1 \
-    VNC_PORT=5900 \
+    VNC_SOCKET=/run/zeish/vnc.sock \
     PROXY_PORT=6080 \
     VNC_RESOLUTION=1280x800 \
     VNC_DEPTH=24 \
@@ -67,7 +67,7 @@ RUN mkdir -p /etc/zeish && printf '%s\n' \
         ': "${USER:=root}"' \
         'if [ -z "${HOME:-}" ] || [ "${HOME}" = "/" ]; then HOME=/root; fi' \
         ': "${DISPLAY:=:1}"' \
-        ': "${VNC_PORT:=5900}"' \
+        ': "${VNC_SOCKET:=/run/zeish/vnc.sock}"' \
         ': "${PROXY_PORT:=6080}"' \
         ': "${VNC_RESOLUTION:=1280x800}"' \
         ': "${VNC_DEPTH:=24}"' \
