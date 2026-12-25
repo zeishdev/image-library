@@ -215,4 +215,13 @@ RUN chmod 644 /etc/profile.d/depot-toolchain.sh /etc/profile.d/prompt.sh \
     # Mozilla repo pin, and other tooling key off them for compatibility.
     && sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="Zeish Desktop"/' /etc/os-release
 
+# ── Every tool really is here ────────────────────────────────────────────────
+# `curl … | sh` succeeds when the download breaks, because the shell then runs
+# nothing. Start each tool as the user would, so a missing one stops the build.
+RUN su -p user -c 'bash -lc "set -ex; \
+    gh --version; docker --version; yq --version; filebrowser version; \
+    google-chrome-stable --version; uv --version; pipx --version; \
+    node --version; pyenv --version; python3 --version; go version; \
+    command -v gemini"'
+
 WORKDIR /workspace
