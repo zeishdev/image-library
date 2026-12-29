@@ -11,6 +11,7 @@ Docker images for the zeish platform. Images are published to
 | [`agent-tools`](images/agent-tools) | scratch | Claude Code, Codex, Antigravity, Grok and OpenCode as a read-only bundle for `/opt/zeish/agent-tools`, released separately from the images that use it |
 | [`docker`](images/docker) | ubuntu:26.04 | Docker CE, Buildx and the Compose plugin with `dockerd` started inside the microVM |
 | [`desktop-x11`](images/desktop-x11) | `base` | X11 desktop with a dock: Xvfb/xfwm4/tint2/x11vnc over noVNC (`:6080`); `sandboxd` drives input/screenshot in-process over XTEST (no `desktop-agentd`, no Wayland). `zeish-chrome` visible-window/CDP launcher |
+| [`t3os`](images/t3os) | `desktop-x11` | T3 Code on the desktop, with a screen of its own for each agent |
 | [`ubuntu`](images/ubuntu) | ubuntu:26.04 | Base Ubuntu with SSH, user setup, and init |
 | [`volume-server`](images/volume-server) | ubuntu:26.04 | NFS and SMB servers for a volume that several sandboxes share |
 | [`workstation`](images/workstation) | `base` | Headless dev workstation — `base` plus sshd |

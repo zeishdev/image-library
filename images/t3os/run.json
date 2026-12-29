@@ -1,0 +1,9 @@
+{
+  "ImageConfig": {
+    "Entrypoint": ["/usr/local/bin/t3os-entrypoint"],
+    "Cmd": [],
+    "Env": [],
+    "WorkingDir": "/workspace",
+    "User": "root"
+  }
+}

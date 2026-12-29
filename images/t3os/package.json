@@ -1,0 +1,10 @@
+{
+  "name": "t3os",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@zeish/sdk": "0.4.0",
+    "zod": "4.4.3"
+  }
+}
