@@ -1,6 +1,6 @@
-.PHONY: build agent-tools base desktop-x11 docker ubuntu volume-server workstation
+.PHONY: build agent-tools base desktop-x11 docker t3os ubuntu volume-server workstation
 
-build: base desktop-x11 docker ubuntu volume-server workstation
+build: base desktop-x11 docker t3os ubuntu volume-server workstation
 
 base:
 	$(MAKE) -C images/base build
@@ -13,6 +13,9 @@ agent-tools:
 
 docker:
 	$(MAKE) -C images/docker build
+
+t3os:
+	$(MAKE) -C images/t3os build
 
 ubuntu:
 	$(MAKE) -C images/ubuntu build

@@ -1,5 +1,0 @@
-#!/bin/sh
-[ "${DISPLAY:-}" != :1 ] || unset DISPLAY
-exec /opt/t3os/node_modules/.bin/codex \
-    -c 'mcp_servers.zeish_screen.command="/usr/local/bin/node"' \
-    -c 'mcp_servers.zeish_screen.args=["/opt/t3os/desktop.mjs"]' "$@"

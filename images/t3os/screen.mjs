@@ -20,7 +20,7 @@ const desktop = new Desktop({
 
 let screen;
 function getScreen() {
-  screen ??= desktop.openSession({ scope: 'fork', ownerToken }).catch(error => {
+  screen ??= desktop.openSession({ scope: 'fork', ownerToken, viewport: [1280, 800] }).catch(error => {
     screen = undefined;
     throw error;
   });
@@ -41,10 +41,11 @@ function image(screenshot) {
 
 const server = new McpServer({ name: 'zeish-screen', version: '1.0.0' });
 server.registerTool('screen_info', {
-  description: 'Open or identify this agent’s private Zeish desktop. The display name identifies its VNC screen.',
+  description: 'Open or identify this agent’s private Zeish desktop, and tell the user how to watch it.',
 }, async () => {
-  const { display, viewportWidth, viewportHeight } = await getScreen();
-  return { content: [text(`Screen ${display} (${viewportWidth}×${viewportHeight}). To watch it, relay t3os-vnc ${display} through authenticated Zeish SSH.`)] };
+  const { display, displayNumber, viewportWidth, viewportHeight } = await getScreen();
+  const port = 6080 + displayNumber;
+  return { content: [text(`Screen ${display} (${viewportWidth}×${viewportHeight}). To watch it, the user forwards port ${port} over Zeish SSH and opens http://localhost:${port}/vnc.html.`)] };
 });
 
 server.registerTool('screenshot', {

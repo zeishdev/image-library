@@ -1,0 +1,8 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "zeish_screen": { "type": "local", "command": ["/usr/local/bin/node", "/opt/t3os/screen.mjs"] }
+    }
+  }
+}

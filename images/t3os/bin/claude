@@ -1,0 +1,5 @@
+#!/bin/sh
+# The bundle is read-only and versioned as a whole, so no background updates.
+export DISABLE_AUTOUPDATER="${DISABLE_AUTOUPDATER:-1}"
+# With `=`, so that the option does not take the next arguments as more files.
+exec /opt/zeish/agent-tools/claude/claude --mcp-config=/etc/zeish/claude-mcp.json "$@"

@@ -1,0 +1,3 @@
+[mcp_servers.zeish_screen]
+command = "/usr/local/bin/node"
+args = ["/opt/t3os/screen.mjs"]
