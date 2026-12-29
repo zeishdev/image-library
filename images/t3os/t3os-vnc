@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+
+display=${1:-d1}
+if [[ $# -gt 1 || ! $display =~ ^d([1-9][0-9]{0,2})$ ]]; then
+    echo "Usage: t3os-vnc [d1|d2|...]" >&2
+    exit 2
+fi
+socket=/run/zeish/vnc-${BASH_REMATCH[1]}.sock
+if [[ $display == d1 ]]; then
+    socket=/run/zeish/vnc.sock
+fi
+if [[ ! -S $socket ]]; then
+    echo "No running VNC screen $display" >&2
+    exit 1
+fi
+exec socat STDIO "UNIX-CONNECT:$socket"

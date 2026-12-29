@@ -1,0 +1,3 @@
+#!/bin/sh
+# T3 Code looks up its bundled helpers relative to the executable path.
+exec /opt/t3/t3 "$@"

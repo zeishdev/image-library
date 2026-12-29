@@ -1,0 +1,8 @@
+#!/bin/sh
+case "${1:-}" in
+    auth|mcp|setup-token|--version|-v|--help|-h)
+        exec /opt/t3os/node_modules/.bin/claude "$@"
+        ;;
+esac
+[ "${DISPLAY:-}" != :1 ] || unset DISPLAY
+exec /opt/t3os/node_modules/.bin/claude "$@" --mcp-config /etc/zeish/t3os-mcp.json
