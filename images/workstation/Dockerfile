@@ -8,7 +8,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 # (even non-root) breaks depot's initd workload exec.
 
 # ── SSH access (headless workstation only) ────────────────────────────────────
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
         openssh-server \
     && apt-get clean && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /var/run/sshd \

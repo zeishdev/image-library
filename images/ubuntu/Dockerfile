@@ -5,7 +5,7 @@ COPY bash_profile /etc/skel/.bash_profile
 RUN : \
     && echo 'tzdata tzdata/Areas select Etc' | debconf-set-selections \
     && echo 'tzdata tzdata/Zones/Etc select UTC' | debconf-set-selections \
-    && apt-get update -y \
+    && apt-get update -y && apt-get upgrade -y \
     && DEBIAN_FRONTEND="noninteractive" apt-get install -y \
         tzdata \
         git \

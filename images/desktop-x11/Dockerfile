@@ -29,7 +29,7 @@ ENV DISPLAY=:1 \
 #   xclip          → sandboxd's clipboard get/set shells out to this
 #   xkb-data       → keymap tables XTEST keycode translation needs
 #   dbus-x11       → dbus-launch + a session bus for GTK app state
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
         xvfb \
         xfwm4 \
         xfce4-terminal \
