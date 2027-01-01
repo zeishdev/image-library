@@ -3,11 +3,9 @@ FROM ghcr.io/zeishdev/base:latest
 ARG DEBIAN_FRONTEND=noninteractive
 
 # DISPLAY/VNC_* are read by the supervisord units and by `zeish-chrome`
-# (CDP port = 9222 + <display-number>, so :1 -> 9223). Raw VNC has no
-# port, only VNC_SOCKET; PROXY_PORT (noVNC/websockify) is the single way in.
+# (CDP port = 9222 + <display-number>, so :1 -> 9223). sandboxd captures the X
+# display directly and streams H.264 over its desktop gateway on :8901.
 ENV DISPLAY=:1 \
-    VNC_SOCKET=/run/zeish/vnc.sock \
-    PROXY_PORT=6080 \
     VNC_RESOLUTION=1280x800 \
     VNC_DEPTH=24 \
     XDG_RUNTIME_DIR=/run/user/1000 \
@@ -19,16 +17,15 @@ ENV DISPLAY=:1 \
 
 # ── X11 desktop stack ────────────────────────────────────────────────────────
 # Xvfb is the headless X server; xfwm4 is a minimal stand-alone window manager
-# (no session manager — this is an agent-driven surface, not a human login);
-# tint2 is the dock and hsetroot paints the wallpaper; x11vnc captures :1 over
-# RFB and feeds the same websockify/noVNC path the retired desktop image used,
-# so proxyd auth stays untouched.
+# (no session manager - this is an agent-driven surface, not a human login);
+# tint2 is the dock and hsetroot paints the wallpaper. sandboxd captures :1
+# directly via MIT-SHM + XDamage and streams H.264 over :8901.
 #
-#   x11-utils      → xdpyinfo, the "is :1 up yet?" probe every unit waits on
-#   x11-xserver-utils → xset/xrdb/xsetroot
-#   xclip          → sandboxd's clipboard get/set shells out to this
-#   xkb-data       → keymap tables XTEST keycode translation needs
-#   dbus-x11       → dbus-launch + a session bus for GTK app state
+#   x11-utils      -> xdpyinfo, the "is :1 up yet?" probe every unit waits on
+#   x11-xserver-utils -> xset/xrdb/xsetroot
+#   xclip          -> sandboxd's clipboard get/set shells out to this
+#   xkb-data       -> keymap tables XTEST keycode translation needs
+#   dbus-x11       -> dbus-launch + a session bus for GTK app state
 RUN apt-get update && apt-get install -y --no-install-recommends \
         xvfb \
         xfwm4 \
@@ -36,8 +33,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         thunar \
         tint2 \
         hsetroot \
-        x11vnc \
-        python3-websockify \
         x11-xserver-utils \
         x11-utils \
         xauth \
@@ -52,17 +47,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         supervisor \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
-
-# ── noVNC (zeishdev fork, zeish-desktop branch) ─────────────────────────────
-# Pinned to a commit, not the branch tip: GH Actions' layer cache (type=gha)
-# keys on this instruction's literal text, so `--branch zeish-desktop` alone
-# would keep serving a stale clone from cache forever after the fork moves —
-# bump this SHA whenever zeish-desktop gets new commits that need to ship.
-# Same SHA as ./Dockerfile.slim. desktop.html is the viewer that reconnects by
-# itself; noVNC's own page stays available at vnc.html.
-RUN git clone https://github.com/zeishdev/noVNC.git /opt/novnc && \
-    git -C /opt/novnc checkout 5e7cdc607232d55720aee8f5aded501fa0d67193 && \
-    ln -sf /opt/novnc/desktop.html /opt/novnc/index.html
 
 # ── VS Code (Microsoft's official build, not VSCodium) ───────────────────────
 RUN wget -qO- https://packages.microsoft.com/keys/microsoft.asc \
@@ -97,10 +81,9 @@ COPY config/dock /usr/share/zeish/dock
 COPY config/xfconf /etc/xdg/xfce4/xfconf/xfce-perchannel-xml
 COPY run.json /etc/run.json
 COPY scripts/entrypoint.sh /entrypoint.sh
-COPY scripts/websockify-fork.py /usr/local/bin/websockify-fork
 COPY scripts/zeish-chrome /usr/local/bin/zeish-chrome
 COPY scripts/zeish-chrome-policy /usr/local/bin/zeish-chrome-policy
-RUN chmod +x /entrypoint.sh /usr/local/bin/websockify-fork \
+RUN chmod +x /entrypoint.sh \
         /usr/local/bin/zeish-chrome /usr/local/bin/zeish-chrome-policy \
     # Chrome and Playwright's Chromium keep their icon next to the binary.
     && ln -s "$(dirname "$(readlink -f "$(command -v google-chrome-stable)")")/product_logo_48.png" \
@@ -126,22 +109,14 @@ RUN mkdir -p /etc/zeish && printf '%s\n' \
         ': "${USER:=user}"' \
         'if [ -z "${HOME:-}" ] || [ "${HOME}" = "/" ]; then HOME=/home/user; fi' \
         ': "${DISPLAY:=:1}"' \
-        ': "${VNC_SOCKET:=/run/zeish/vnc.sock}"' \
-        ': "${PROXY_PORT:=6080}"' \
         ': "${VNC_RESOLUTION:=1280x800}"' \
         ': "${VNC_DEPTH:=24}"' \
         ': "${XDG_RUNTIME_DIR:=/run/user/1000}"' \
         ': "${XAUTHORITY:=/run/zeish/Xauthority}"' \
         > /etc/zeish/desktop.env
 
-EXPOSE ${PROXY_PORT}
-
 # Image-owned liveness: the X server must answer AND every supervised unit
-# (dbus/xvfb/xfwm4/dock/x11vnc/websockify) must be RUNNING — a bare
-# `test -S /run/supervisor.sock` reported "healthy" even when x11vnc or
-# websockify had crash-looped into FATAL and the noVNC desktop was dead.
-# Counting is what makes that stick: `grep -q RUNNING` passed as soon as ONE
-# unit was up, so a single crash-looped x11vnc still read healthy.
+# (dbus/xvfb/xfwm4/dock) must be RUNNING.
 # chrome-prepare is a one-shot that exits by design, so it isn't counted.
 # sandboxd is injected and supervised by initd, so its liveness is reported
 # by the guest supervisor rather than here.
